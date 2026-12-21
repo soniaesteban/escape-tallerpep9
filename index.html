@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>El taller bloqueado</title>
+<meta name="claude:search" content="Escape room digital de matemáticas para 6º de Primaria, para jugar por parejas. Cinco candados con códigos de cuatro cifras sobre números naturales, divisibilidad, potencias, fracciones y números enteros, con cronómetro de 35 minutos y pistas. Ambientado en un taller de juguetes navideño bloqueado por un duende.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Mountains+of+Christmas:wght@700&family=Nunito:wght@400;700;900&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#0e2a1f;--panel:#133a2b;--ink:#fff8ec;--soft:#cfe3d6;--red:#e2363b;--gold:#ffcf4a;--ok:#5fe08a}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:radial-gradient(circle at 50% -10%,#1f5a40 0,var(--bg) 60%) fixed;color:var(--ink);font:17px/1.5 Nunito,system-ui,sans-serif;min-height:100vh;overflow-x:clip}
+h1,h2{font-family:"Mountains of Christmas",cursive;line-height:1.05;margin:0}
+button{font:inherit;font-weight:900;border:0;border-radius:14px;padding:12px 22px;min-height:48px;cursor:pointer}
+button:focus-visible,input:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+button:disabled{opacity:.5;cursor:not-allowed}
+.wrap{max-width:900px;margin:0 auto;padding:16px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+header{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;padding:14px 16px;background:#0a1f17;border-bottom:3px solid var(--red)}
+header h1{font-size:34px;color:var(--gold)}
+#timer{font-weight:900;font-size:26px;background:#000a;border:2px solid var(--gold);border-radius:12px;padding:4px 14px;font-variant-numeric:tabular-nums}
+#timer.late{color:var(--red);border-color:var(--red)}
+.locks{display:flex;gap:10px;justify-content:center;margin:18px 0}
+.lock{width:58px;height:64px;border-radius:12px 12px 14px 14px;background:#2b4a3d;display:grid;place-items:center;font-weight:900;font-size:22px;position:relative;color:#9bb}
+.lock::before{content:"";position:absolute;top:-18px;width:30px;height:24px;border:6px solid #2b4a3d;border-bottom:0;border-radius:16px 16px 0 0}
+.lock.open{background:var(--ok);color:#0a1f17}.lock.open::before{border-color:var(--ok);transform:translateX(10px) rotate(18deg)}
+.lock.now{background:var(--gold);color:#0a1f17}.lock.now::before{border-color:var(--gold)}
+</style>
+<header><h1>🎄 El taller bloqueado</h1><div id="timer" aria-live="polite">35:00</div></header>
+<div class="locks" id="locks"></div>
+
+<style>
+.card{background:var(--panel);border:2px solid #2f6a50;border-radius:22px;padding:22px;box-shadow:0 10px 40px #0006}
+.card h2{font-size:40px;color:var(--gold);margin-bottom:6px}
+.intro{color:var(--soft);font-style:italic;margin:0 0 14px}
+.q{display:grid;grid-template-columns:auto 1fr 64px;gap:12px;align-items:center;padding:12px 0;border-top:1px dashed #3c7a5d}
+.q b{background:var(--red);border-radius:50%;width:34px;height:34px;display:grid;place-items:center}
+.q input{width:64px;height:64px;font:900 32px Nunito;text-align:center;border-radius:12px;border:3px solid var(--gold);background:#fff8ec;color:#0e2a1f}
+.f{display:inline-flex;flex-direction:column;vertical-align:middle;text-align:center;font-weight:900;line-height:1.1;margin:0 2px}
+.f span:first-child{border-bottom:2px solid currentColor;padding:0 3px}
+.box{display:inline-block;width:1.1em;height:1.1em;border:2px solid var(--gold);border-radius:4px;vertical-align:middle}
+sup .box{width:.8em;height:.8em}
+.row{display:flex;flex-wrap:wrap;gap:10px;margin-top:18px}
+.go{background:var(--red);color:#fff}.hint{background:#ffffff1a;color:var(--ink)}
+#msg{min-height:28px;margin-top:12px;font-weight:700}
+#msg.bad{color:#ff9a9a}#msg.good{color:var(--ok)}
+#pista{display:none;margin-top:12px;background:#ffcf4a22;border-left:5px solid var(--gold);padding:10px 14px;border-radius:8px}
+.shake{animation:sh .4s}@keyframes sh{25%{transform:translateX(-8px)}75%{transform:translateX(8px)}}
+.start label{display:block;font-weight:700;margin:16px 0 6px}
+.start input{width:100%;font-size:18px;padding:12px;border-radius:12px;border:2px solid var(--gold)}
+.story p{margin:6px 0}
+.end{text-align:center}.end .big{font-size:56px}
+.stats{display:flex;flex-wrap:wrap;gap:14px;justify-content:center;margin:16px 0}
+.stats div{background:#0a1f17;border-radius:14px;padding:12px 20px}.stats strong{display:block;font-size:30px;color:var(--gold)}
+footer{text-align:center;color:#8fb3a1;font-size:13px;padding:18px}
+footer button{background:none;color:#8fb3a1;font-size:13px;min-height:44px;text-decoration:underline}
+</style>
+<main class="wrap"><section class="card" id="view"></section></main>
+<footer><button id="reset">Reiniciar (profesora)</button><span id="confirm"></span></footer>
+
+<script>
+{
+const MIN = 35, WAIT = 15;
+// Códigos codificados (no se muestran en pantalla)
+const K = [6515, 9551, 10512, 7955, 12924]; // cada código + 3099
+const R = [
+ {t:"El almacén de los juguetes", i:"Cifrón ha cerrado el almacén con un candado de 4 cifras. Cada respuesta es una cifra del código, en orden.",
+  q:["Los duendes empaquetan 9 845 juguetes en cajas de 37. ¿Cuántos juguetes se quedan sin caja?","(15 + 9) : (8 − 2) =","[20 − (3 + 5) × 2] : 4 =","¿Qué cifra falta para que 34__5 sea divisible entre 9?"],
+  p:"En la primera pregunta, lo que se queda sin caja es el resto de la división. En la última, la suma de las cifras tiene que ser múltiplo de 9."},
+ {t:"El taller de adornos", i:"La puerta del taller tiene otro candado. Cada respuesta es una cifra del código, en orden.",
+  q:["Hay 18 bolas rojas y 24 bolas doradas. Queremos hacer el mayor número posible de adornos iguales, sin que sobre ninguna bola. ¿Cuántos adornos hacemos?","¿Cuántos números primos hay entre 20 y 40?","¿Cuántos divisores tiene el número 16?","¿Cuál es el único número primo par?"],
+  p:"La primera es un m.c.d. Para los primos, comprobad uno a uno los impares entre 20 y 40: 21, 23, 25…"},
+ {t:"La sala de máquinas", i:"Las máquinas solo arrancan con el código correcto. Escribid el número que falta en cada recuadro.",
+  q:["2<sup>3</sup> × 2<sup>4</sup> = 2<sup>[]</sup>","10<sup>6</sup> : 10<sup>2</sup> = 10<sup>[]</sup>","9<sup>0</sup> = []","4 507 000 = 4 × 10<sup>6</sup> + 5 × 10<sup>5</sup> + 7 × 10<sup>[]</sup>"],
+  p:"Al multiplicar potencias de la misma base, los exponentes se suman; al dividirlas, se restan. Cualquier número elevado a 0 es 1."},
+ {t:"La cocina de los turrones", i:"Para entrar en la cocina hay que resolver estas fracciones. Cada número del recuadro es una cifra del código.",
+  q:["Simplifica: {18/24} = {3/[]}","Simplifica: {15/40} = {3/[]}","{1/2} + {2/5} − {3/10} = {3/[]}","Un duende tiene 27 caramelos y regala {2/9}. ¿Cuántos caramelos regala?"],
+  p:"Para simplificar, divide el numerador y el denominador entre el mismo número. En la tercera, usa el denominador común 10."},
+ {t:"El cofre del trineo", i:"¡Último candado! Abrid el cofre y el trineo podrá salir. Cada respuesta es una cifra del código.",
+  q:["El congelador del taller marca −9 °C. ¿Cuál es el valor absoluto de −9?","(−48) : (−6) =","El ascensor está en la planta −6. Sube 9 plantas, baja 4 y sube 3. ¿En qué planta acaba?","¿Cuál es el opuesto de −5?"],
+  p:"Menos entre menos da más. El valor absoluto es la distancia al 0, sin signo."}
+];
+const fmt = s => s.replace(/\{([^\/{}]+)\/([^\/{}]+)\}/g,'<span class="f"><span>$1</span><span>$2</span></span>').replace(/\[\]/g,'<span class="box"></span>');
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let S = load() || {names:"", start:0, step:-1, hints:0, fails:0, waitUntil:0, end:0, used:[]};
+
+function load(){ try{ return JSON.parse(localStorage.getItem("taller6")); }catch(e){ return null; } }
+function save(){ try{ localStorage.setItem("taller6", JSON.stringify(S)); }catch(e){} }
+
+function locks(){
+  $("locks").innerHTML = R.map((_,i)=>`<div class="lock ${i<S.step||S.end?'open':i===S.step?'now':''}" aria-label="Candado ${i+1}">${i+1}</div>`).join('');
+}
+function startView(){
+  $("view").innerHTML = `<div class="story start">
+   <h2>¡Cifrón ha bloqueado el taller!</h2>
+   <p>Esta noche, Cifrón, el duende más travieso del taller, se ha enfadado porque nadie quería jugar a las matemáticas con él.</p>
+   <p>Para vengarse, ha cerrado el taller de juguetes con cinco candados de números.</p>
+   <p>Sin juguetes, el trineo no puede salir y miles de niños se quedarán sin regalos.</p>
+   <p>Cifrón solo abrirá los candados a quien demuestre que domina todo lo que hemos repasado este trimestre.</p>
+   <p><strong>Tenéis 35 minutos. Cada candado que abráis os dará el siguiente reto… ¿Salvaréis la Navidad?</strong></p>
+   <label for="names">Nombres de la pareja</label><input id="names" autocomplete="off" placeholder="Por ejemplo: Lucía y Marta">
+   <div class="row"><button class="go" id="begin">¡Empezar!</button></div></div>`;
+  $("begin").onclick = () => { S.names = $("names").value.trim() || "Pareja"; S.start = Date.now(); S.step = 0; save(); render(); };
+}
+function stepView(){
+  const r = R[S.step];
+  $("view").innerHTML = `<h2>Candado ${S.step+1} · ${r.t}</h2><p class="intro">${r.i}</p>
+   ${r.q.map((q,i)=>`<div class="q"><b>${"ABCD"[i]}</b><div>${fmt(q)}</div><input id="d${i}" inputmode="numeric" maxlength="1" aria-label="Cifra ${"ABCD"[i]}"></div>`).join('')}
+   <div class="row"><button class="go" id="check">Comprobar código</button><button class="hint" id="hintb">Pedir pista (+1 minuto)</button></div>
+   <div id="msg" aria-live="polite"></div><div id="pista"></div>`;
+  const ins = [0,1,2,3].map(i=>$("d"+i));
+  ins.forEach((el,i)=>{ el.addEventListener("input",()=>{ el.value=el.value.replace(/\D/g,"").slice(-1); if(el.value&&ins[i+1]) ins[i+1].focus(); });
+    el.addEventListener("keydown",e=>{ if(e.key==="Enter") check(); if(e.key==="Backspace"&&!el.value&&ins[i-1]) ins[i-1].focus(); }); });
+  $("check").onclick = check;
+  $("hintb").onclick = () => { if(!S.used.includes(S.step)){ S.used.push(S.step); S.hints++; save(); } showHint(); };
+  if(S.used.includes(S.step)) showHint();
+  ins[0].focus(); tickWait();
+}
+function showHint(){ $("pista").style.display="block"; $("pista").innerHTML = "💡 <strong>Pista:</strong> "+fmt(R[S.step].p); $("hintb").disabled = true; }
+function check(){
+  if(Date.now() < S.waitUntil) return;
+  const v = [0,1,2,3].map(i=>$("d"+i).value).join("");
+  if(v.length<4){ msg("Escribid las cuatro cifras.","bad"); return; }
+  if(+v + 3099 === K[S.step]){
+    S.step++; S.fails=0; if(S.step===R.length) S.end = Date.now(); save();
+    msg("¡Candado abierto! 🔓","good"); setTimeout(render, 900);
+  } else {
+    S.fails++; S.waitUntil = Date.now() + WAIT*1000; save();
+    $("view").classList.remove("shake"); void $("view").offsetWidth; $("view").classList.add("shake");
+    msg("Código incorrecto. Revisad vuestras operaciones en el cuaderno.","bad"); tickWait();
+  }
+}
+function msg(t,c){ $("msg").textContent=t; $("msg").className=c; }
+function tickWait(){
+  const b = $("check"); if(!b) return;
+  const left = Math.ceil((S.waitUntil-Date.now())/1000);
+  if(left>0){ b.disabled=true; b.textContent=`Revisad… (${left} s)`; setTimeout(tickWait,500); }
+  else { b.disabled=false; b.textContent="Comprobar código"; }
+}
+function endView(){
+  const secs = Math.round((S.end-S.start)/1000) + S.hints*60;
+  $("view").innerHTML = `<div class="end"><div class="big">🛷🎁</div><h2>¡Habéis salvado la Navidad!</h2>
+   <p>${esc(S.names)}: el trineo ya puede salir. Cifrón reconoce que sabéis mucho de matemáticas.</p>
+   <div class="stats"><div><strong>${mmss(secs)}</strong>tiempo (con penalización)</div><div><strong>${S.hints}</strong>pistas usadas</div></div>
+   <p><strong>Enseñad esta pantalla a la profesora.</strong></p></div>`;
+}
+const mmss = s => `${String(Math.floor(Math.abs(s)/60)).padStart(2,"0")}:${String(Math.abs(s)%60).padStart(2,"0")}`;
+function clock(){
+  const t = $("timer");
+  if(!S.start){ t.textContent = mmss(MIN*60); return; }
+  const now = S.end || Date.now();
+  const left = MIN*60 - Math.round((now-S.start)/1000) - S.hints*60;
+  t.textContent = (left<0?"+":"") + mmss(left);
+  t.classList.toggle("late", left<0);
+  if(left<0 && !S.end && !S.warned){ S.warned=true; save(); const m=$("msg"); if(m){ m.textContent="Se ha acabado el tiempo, pero podéis seguir: Cifrón lo apunta todo."; m.className="bad"; } }
+}
+function render(){ locks(); if(S.end) endView(); else if(S.step<0) startView(); else stepView(); clock(); }
+$("reset").onclick = () => {
+  $("confirm").innerHTML = ' ¿Seguro? <button id="yes">Sí, reiniciar</button>';
+  $("yes").onclick = () => { S = {names:"", start:0, step:-1, hints:0, fails:0, waitUntil:0, end:0, used:[]}; save(); $("confirm").innerHTML=""; render(); };
+};
+setInterval(clock, 1000);
+render();
+}
+</script>
+</body>
+</html>
